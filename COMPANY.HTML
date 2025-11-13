@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSX Neural Network Trading Bot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #00c9ff, #92fe9d);
+    background-clip: text;             /* ✅ Add this line */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+        }
+
+        .psx-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #00401a, #006b2d);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #00c9ff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .card h2 i {
+            margin-right: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .positive {
+            color: #4caf50;
+        }
+
+        .negative {
+            color: #f44336;
+        }
+
+        .neutral {
+            color: #ffc107;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(90deg, #00c9ff, #92fe9d);
+            color: #1e3c72;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 201, 255, 0.4);
+        }
+
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .stock-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stock-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .stock-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .stock-btn.active {
+            background: linear-gradient(90deg, #00c9ff, #92fe9d);
+            color: #1e3c72;
+            font-weight: bold;
+        }
+
+        .activity-log {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .log-entry {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-time {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+
+        .log-action {
+            font-weight: bold;
+        }
+
+        .buy {
+            color: #4caf50;
+        }
+
+        .sell {
+            color: #f44336;
+        }
+
+        .hold {
+            color: #ffc107;
+        }
+
+        .prediction-display {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+
+        .prediction-item {
+            text-align: center;
+            flex: 1;
+            padding: 10px;
+        }
+
+        .prediction-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .prediction-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .buy-fill {
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+        }
+
+        .sell-fill {
+            background: linear-gradient(90deg, #f44336, #ff9800);
+        }
+
+        .hold-fill {
+            background: linear-gradient(90deg, #ffc107, #ffeb3b);
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-running {
+            background-color: #4caf50;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        .status-stopped {
+            background-color: #f44336;
+        }
+
+        .stock-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .price-change {
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 5px;
+        }
+
+        .price-up {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+        }
+
+        .price-down {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Pakistan Stock Exchange (PSX) Trading Bot</h1>
+            <p class="subtitle">AI-powered trading decisions using Neural Networks</p>
+            <div class="psx-badge">KSE-100 Index</div>
+        </header>
+
+        <div class="stock-selector">
+            <div class="stock-btn active" data-stock="KSE100">KSE-100</div>
+            <div class="stock-btn" data-stock="OGDC">OGDC</div>
+            <div class="stock-btn" data-stock="PPL">PPL</div>
+            <div class="stock-btn" data-stock="HBL">HBL</div>
+            <div class="stock-btn" data-stock="UBL">UBL</div>
+            <div class="stock-btn" data-stock="LUCK">LUCK</div>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn">Start Trading</button>
+            <button id="stopBtn" disabled>Stop Trading</button>
+            <button id="metricsBtn">Show Metrics</button>
+            <button id="addFundsBtn">Add Funds</button>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2>Portfolio Overview</h2>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Total Value (PKR)</span>
+                        <span class="stat-value" id="totalValue">₹10,000.00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Cash (PKR)</span>
+                        <span class="stat-value" id="cashValue">₹10,000.00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Shares</span>
+                        <span class="stat-value" id="sharesValue">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Return</span>
+                        <span class="stat-value" id="returnValue">0.00%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Win Rate</span>
+                        <span class="stat-value" id="winRateValue">0.0%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Trades</span>
+                        <span class="stat-value" id="tradesValue">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Current Market Data - <span id="currentStock">KSE-100</span></h2>
+                <div class="stock-info">
+                    <div>
+                        <span class="stat-label">Current Price</span>
+                        <span class="stat-value" id="currentPrice">₹42,100.50</span>
+                    </div>
+                    <div>
+                        <span class="stat-label">Today's Change</span>
+                        <span class="stat-value price-change" id="priceChange">+1.25%</span>
+                    </div>
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">RSI</span>
+                        <span class="stat-value" id="rsiValue">52.3</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">MACD</span>
+                        <span class="stat-value" id="macdValue">-12.45</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">SMA Ratio</span>
+                        <span class="stat-value" id="smaValue">1.02</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Volume</span>
+                        <span class="stat-value" id="volumeValue">12.5M</span>
+                    </div>
+                </div>
+
+                <div class="prediction-display">
+                    <div class="prediction-item">
+                        <div>BUY</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill buy-fill" id="buyPrediction" style="width: 0%"></div>
+                        </div>
+                        <div id="buyPercent">0%</div>
+                    </div>
+                    <div class="prediction-item">
+                        <div>SELL</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill sell-fill" id="sellPrediction" style="width: 0%"></div>
+                        </div>
+                        <div id="sellPercent">0%</div>
+                    </div>
+                    <div class="prediction-item">
+                        <div>HOLD</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill hold-fill" id="holdPrediction" style="width: 0%"></div>
+                        </div>
+                        <div id="holdPercent">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Trading Activity</h2>
+                <div class="activity-log" id="activityLog">
+                    <div class="log-entry">
+                        <span class="log-time">10:00:00 AM</span>
+                        <span class="log-action hold">System Initialized - Ready to Trade</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Trading Status: <span id="statusIndicator" class="status-indicator status-stopped"></span> <span id="statusText">Stopped</span></h2>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Last Action</span>
+                        <span class="stat-value" id="lastAction">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Last Price</span>
+                        <span class="stat-value" id="lastPrice">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Shares Traded</span>
+                        <span class="stat-value" id="lastShares">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Trade Value (PKR)</span>
+                        <span class="stat-value" id="lastValue">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>PSX Market Overview</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">KSE-100 Index</span>
+                    <span class="stat-value">42,100.50 <span class="price-change price-up">+1.25%</span></span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">All Share Index</span>
+                    <span class="stat-value">28,450.75 <span class="price-change price-up">+0.89%</span></span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Volume</span>
+                    <span class="stat-value">125.4M</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Value (PKR)</span>
+                    <span class="stat-value">₹6.2B</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Disclaimer: This is a simulation for educational purposes only. Not for real trading.</p>
+            <p>PSX Neural Network Trading Bot - Created with JavaScript</p>
+        </footer>
+    </div>
+
+    <script>
+        // Pakistan Stock Exchange Data
+        const psxStocks = {
+            KSE100: {
+                name: "KSE-100 Index",
+                currentPrice: 42100.50,
+                volatility: 0.8,
+                baseVolume: 125000000
+            },
+            OGDC: {
+                name: "Oil & Gas Development Co.",
+                currentPrice: 105.25,
+                volatility: 1.2,
+                baseVolume: 15000000
+            },
+            PPL: {
+                name: "Pakistan Petroleum Ltd",
+                currentPrice: 88.75,
+                volatility: 1.1,
+                baseVolume: 12000000
+            },
+            HBL: {
+                name: "Habib Bank Limited",
+                currentPrice: 95.40,
+                volatility: 0.9,
+                baseVolume: 8000000
+            },
+            UBL: {
+                name: "United Bank Limited",
+                currentPrice: 142.60,
+                volatility: 1.0,
+                baseVolume: 5000000
+            },
+            LUCK: {
+                name: "Lucky Cement",
+                currentPrice: 425.80,
+                volatility: 1.3,
+                baseVolume: 2000000
+            }
+        };
+
+        // Neural Network Implementation
+        class NeuralNetwork {
+            constructor(inputNodes, hiddenNodes, outputNodes, learningRate = 0.1) {
+                this.inputNodes = inputNodes;
+                this.hiddenNodes = hiddenNodes;
+                this.outputNodes = outputNodes;
+                this.learningRate = learningRate;
+
+                // Initialize weights with random values
+                this.weights_ih = this.randomMatrix(hiddenNodes, inputNodes);
+                this.weights_ho = this.randomMatrix(outputNodes, hiddenNodes);
+                
+                // Initialize biases
+                this.bias_h = this.randomMatrix(hiddenNodes, 1);
+                this.bias_o = this.randomMatrix(outputNodes, 1);
+            }
+
+            randomMatrix(rows, cols) {
+                return Array.from({ length: rows }, () =>
+                    Array.from({ length: cols }, () => Math.random() * 2 - 1)
+                );
+            }
+
+            sigmoid(x) {
+                return 1 / (1 + Math.exp(-x));
+            }
+
+            sigmoidDerivative(x) {
+                return x * (1 - x);
+            }
+
+            matrixMultiply(a, b) {
+                const result = Array.from({ length: a.length }, () =>
+                    Array.from({ length: b[0].length }, () => 0)
+                );
+
+                for (let i = 0; i < a.length; i++) {
+                    for (let j = 0; j < b[0].length; j++) {
+                        for (let k = 0; k < a[0].length; k++) {
+                            result[i][j] += a[i][k] * b[k][j];
+                        }
+                    }
+                }
+                return result;
+            }
+
+            matrixTranspose(matrix) {
+                return matrix[0].map((_, colIndex) => matrix.map(row => row[colIndex]));
+            }
+
+            feedForward(inputArray) {
+                // Convert input to matrix
+                let inputs = this.matrixTranspose([inputArray]);
+                
+                // Hidden layer calculations
+                let hidden = this.matrixMultiply(this.weights_ih, inputs);
+                hidden = hidden.map((row, i) => [this.sigmoid(row[0] + this.bias_h[i][0])]);
+                
+                // Output layer calculations
+                let outputs = this.matrixMultiply(this.weights_ho, hidden);
+                outputs = outputs.map((row, i) => [this.sigmoid(row[0] + this.bias_o[i][0])]);
+                
+                return {
+                    hidden: hidden,
+                    output: outputs.map(row => row[0])
+                };
+            }
+
+            train(inputArray, targetArray) {
+                // Feed forward
+                const { hidden, output } = this.feedForward(inputArray);
+                
+                // Convert arrays to matrices
+                let targets = this.matrixTranspose([targetArray]);
+                let outputsMatrix = this.matrixTranspose([output]);
+                let inputs = this.matrixTranspose([inputArray]);
+                let hiddenMatrix = hidden;
+
+                // Calculate output errors
+                let outputErrors = targets.map((row, i) => [row[0] - outputsMatrix[i][0]]);
+                
+                // Calculate output gradients
+                let outputGradients = outputsMatrix.map((row, i) => [
+                    outputErrors[i][0] * this.sigmoidDerivative(outputsMatrix[i][0])
+                ]);
+                
+                // Calculate hidden layer errors
+                let weights_ho_t = this.matrixTranspose(this.weights_ho);
+                let hiddenErrors = this.matrixMultiply(weights_ho_t, outputGradients);
+                
+                // Calculate hidden gradients
+                let hiddenGradients = hiddenMatrix.map((row, i) => [
+                    hiddenErrors[i][0] * this.sigmoidDerivative(hiddenMatrix[i][0])
+                ]);
+
+                // Adjust weights and biases
+                let hidden_T = this.matrixTranspose(hiddenMatrix);
+                let inputs_T = this.matrixTranspose(inputs);
+
+                // Update weights_ho
+                let delta_ho = this.matrixMultiply(outputGradients, hidden_T);
+                this.weights_ho = this.weights_ho.map((row, i) =>
+                    row.map((val, j) => val + delta_ho[i][j] * this.learningRate)
+                );
+
+                // Update weights_ih
+                let delta_ih = this.matrixMultiply(hiddenGradients, inputs_T);
+                this.weights_ih = this.weights_ih.map((row, i) =>
+                    row.map((val, j) => val + delta_ih[i][j] * this.learningRate)
+                );
+
+                // Update biases
+                this.bias_o = this.bias_o.map((row, i) => [row[0] + outputGradients[i][0] * this.learningRate]);
+                this.bias_h = this.bias_h.map((row, i) => [row[0] + hiddenGradients[i][0] * this.learningRate]);
+            }
+        }
+
+        // Stock Data Processor
+        class StockDataProcessor {
+            constructor() {
+                this.historicalData = [];
+                this.normalizationParams = {};
+            }
+
+            addDataPoint(data) {
+                this.historicalData.push({
+                    timestamp: data.timestamp || new Date().toISOString(),
+                    open: data.open,
+                    high: data.high,
+                    low: data.low,
+                    close: data.close,
+                    volume: data.volume
+                });
+                
+                // Keep only last 1000 data points
+                if (this.historicalData.length > 1000) {
+                    this.historicalData.shift();
+                }
+            }
+
+            calculateTechnicalIndicators() {
+                if (this.historicalData.length < 20) return null;
+
+                const data = this.historicalData;
+                const current = data[data.length - 1];
+                
+                // Simple Moving Average (SMA)
+                const sma5 = this.calculateSMA(5);
+                const sma20 = this.calculateSMA(20);
+                
+                // Relative Strength Index (RSI)
+                const rsi = this.calculateRSI(14);
+                
+                // Moving Average Convergence Divergence (MACD)
+                const macd = this.calculateMACD();
+                
+                // Bollinger Bands
+                const bb = this.calculateBollingerBands();
+                
+                // Volume analysis
+                const volumeSMA = this.calculateVolumeSMA(20);
+                const volumeRatio = current.volume / volumeSMA;
+
+                return {
+                    price: current.close,
+                    sma5: sma5,
+                    sma20: sma20,
+                    smaRatio: sma5 / sma20,
+                    rsi: rsi,
+                    macd: macd.macd,
+                    macdSignal: macd.signal,
+                    macdHistogram: macd.histogram,
+                    bbUpper: bb.upper,
+                    bbLower: bb.lower,
+                    bbPosition: (current.close - bb.lower) / (bb.upper - bb.lower),
+                    volumeRatio: volumeRatio,
+                    priceChange: ((current.close - data[data.length - 2].close) / data[data.length - 2].close) * 100
+                };
+            }
+
+            calculateSMA(period) {
+                const data = this.historicalData.slice(-period);
+                return data.reduce((sum, point) => sum + point.close, 0) / period;
+            }
+
+            calculateRSI(period) {
+                if (this.historicalData.length < period + 1) return 50;
+
+                let gains = 0;
+                let losses = 0;
+
+                for (let i = this.historicalData.length - period; i < this.historicalData.length; i++) {
+                    const change = this.historicalData[i].close - this.historicalData[i - 1].close;
+                    if (change > 0) gains += change;
+                    else losses -= change;
+                }
+
+                const avgGain = gains / period;
+                const avgLoss = losses / period;
+                const rs = avgGain / avgLoss;
+                
+                return 100 - (100 / (1 + rs));
+            }
+
+            calculateMACD() {
+                const ema12 = this.calculateEMA(12);
+                const ema26 = this.calculateEMA(26);
+                const macd = ema12 - ema26;
+                const signal = this.calculateEMA(9, true);
+                const histogram = macd - signal;
+
+                return { macd, signal, histogram };
+            }
+
+            calculateEMA(period, useMACD = false) {
+                const data = this.historicalData;
+                const multiplier = 2 / (period + 1);
+                let ema = data[data.length - period].close;
+
+                for (let i = data.length - period + 1; i < data.length; i++) {
+                    ema = (data[i].close - ema) * multiplier + ema;
+                }
+
+                return ema;
+            }
+
+            calculateBollingerBands() {
+                const period = 20;
+                const data = this.historicalData.slice(-period);
+                const sma = this.calculateSMA(period);
+                
+                const squaredDiffs = data.map(point => Math.pow(point.close - sma, 2));
+                const variance = squaredDiffs.reduce((sum, diff) => sum + diff, 0) / period;
+                const stdDev = Math.sqrt(variance);
+                
+                return {
+                    upper: sma + (stdDev * 2),
+                    lower: sma - (stdDev * 2),
+                    middle: sma
+                };
+            }
+
+            calculateVolumeSMA(period) {
+                const data = this.historicalData.slice(-period);
+                return data.reduce((sum, point) => sum + point.volume, 0) / period;
+            }
+
+            normalizeFeatures(features) {
+                const normalized = {};
+                const ranges = {
+                    price: [0, 100000],
+                    sma5: [0, 100000],
+                    sma20: [0, 100000],
+                    smaRatio: [0.5, 1.5],
+                    rsi: [0, 100],
+                    macd: [-100, 100],
+                    macdSignal: [-100, 100],
+                    macdHistogram: [-50, 50],
+                    bbUpper: [0, 100000],
+                    bbLower: [0, 100000],
+                    bbPosition: [0, 1],
+                    volumeRatio: [0, 5],
+                    priceChange: [-10, 10]
+                };
+
+                for (const [key, value] of Object.entries(features)) {
+                    if (ranges[key]) {
+                        normalized[key] = (value - ranges[key][0]) / (ranges[key][1] - ranges[key][0]);
+                        // Clamp between 0 and 1
+                        normalized[key] = Math.max(0, Math.min(1, normalized[key]));
+                    }
+                }
+
+                return Object.values(normalized);
+            }
+        }
+
+        // Trading Strategy Engine
+        class TradingStrategy {
+            constructor() {
+                this.neuralNetwork = new NeuralNetwork(12, 24, 3, 0.1);
+                this.dataProcessor = new StockDataProcessor();
+                this.portfolio = {
+                    cash: 10000,
+                    shares: 0,
+                    totalValue: 10000
+                };
+                this.tradeHistory = [];
+                this.lastPrediction = null;
+                this.currentStock = 'KSE100';
+            }
+
+            setCurrentStock(stock) {
+                this.currentStock = stock;
+            }
+
+            processMarketData(marketData) {
+                // Add new data point
+                this.dataProcessor.addDataPoint(marketData);
+                
+                // Calculate technical indicators
+                const features = this.dataProcessor.calculateTechnicalIndicators();
+                
+                if (!features) return null;
+
+                // Normalize features for neural network
+                const normalizedFeatures = this.dataProcessor.normalizeFeatures(features);
+                
+                // Get prediction from neural network
+                const prediction = this.neuralNetwork.feedForward(normalizedFeatures);
+                
+                this.lastPrediction = {
+                    features: features,
+                    normalizedFeatures: normalizedFeatures,
+                    prediction: prediction.output,
+                    timestamp: new Date().toISOString()
+                };
+
+                return this.lastPrediction;
+            }
+
+            makeTradingDecision(currentPrice) {
+                if (!this.lastPrediction) return 'HOLD';
+
+                const [buyConfidence, sellConfidence, holdConfidence] = this.lastPrediction.prediction;
+                
+                // Define confidence thresholds
+                const buyThreshold = 0.6;
+                const sellThreshold = 0.6;
+                
+                if (buyConfidence > buyThreshold && buyConfidence > sellConfidence) {
+                    return this.executeBuy(currentPrice);
+                } else if (sellConfidence > sellThreshold && sellConfidence > buyConfidence) {
+                    return this.executeSell(currentPrice);
+                } else {
+                    return this.executeHold();
+                }
+            }
+
+            executeBuy(currentPrice) {
+                const maxShares = Math.floor(this.portfolio.cash / currentPrice);
+                
+                if (maxShares > 0) {
+                    const sharesToBuy = Math.floor(maxShares * 0.1); // Buy 10% of available
+                    const cost = sharesToBuy * currentPrice;
+                    
+                    this.portfolio.shares += sharesToBuy;
+                    this.portfolio.cash -= cost;
+                    
+                    const trade = {
+                        action: 'BUY',
+                        shares: sharesToBuy,
+                        price: currentPrice,
+                        cost: cost,
+                        timestamp: new Date().toISOString(),
+                        stock: this.currentStock
+                    };
+                    
+                    this.tradeHistory.push(trade);
+                    this.updatePortfolioValue(currentPrice);
+                    
+                    return trade;
+                }
+                
+                return this.executeHold();
+            }
+
+            executeSell(currentPrice) {
+                if (this.portfolio.shares > 0) {
+                    const sharesToSell = Math.floor(this.portfolio.shares * 0.1); // Sell 10% of holdings
+                    const revenue = sharesToSell * currentPrice;
+                    
+                    this.portfolio.shares -= sharesToSell;
+                    this.portfolio.cash += revenue;
+                    
+                    const trade = {
+                        action: 'SELL',
+                        shares: sharesToSell,
+                        price: currentPrice,
+                        revenue: revenue,
+                        timestamp: new Date().toISOString(),
+                        stock: this.currentStock
+                    };
+                    
+                    this.tradeHistory.push(trade);
+                    this.updatePortfolioValue(currentPrice);
+                    
+                    return trade;
+                }
+                
+                return this.executeHold();
+            }
+
+            executeHold() {
+                return {
+                    action: 'HOLD',
+                    timestamp: new Date().toISOString(),
+                    stock: this.currentStock
+                };
+            }
+
+            updatePortfolioValue(currentPrice) {
+                this.portfolio.totalValue = this.portfolio.cash + (this.portfolio.shares * currentPrice);
+            }
+
+            addFunds(amount) {
+                this.portfolio.cash += amount;
+                this.portfolio.totalValue += amount;
+            }
+
+            trainNetwork(trainingData) {
+                // Training data should be array of { input: [], output: [] }
+                trainingData.forEach(data => {
+                    this.neuralNetwork.train(data.input, data.output);
+                });
+            }
+
+            getPerformanceMetrics() {
+                const totalTrades = this.tradeHistory.length;
+                const profitableTrades = this.tradeHistory.filter(trade => {
+                    if (trade.action === 'BUY') {
+                        // This is simplified - in real scenario, track P&L per trade
+                        return true;
+                    }
+                    return false;
+                }).length;
+
+                return {
+                    totalValue: this.portfolio.totalValue,
+                    cash: this.portfolio.cash,
+                    shares: this.portfolio.shares,
+                    totalTrades: totalTrades,
+                    winRate: totalTrades > 0 ? (profitableTrades / totalTrades) * 100 : 0,
+                    return: ((this.portfolio.totalValue - 10000) / 10000) * 100
+                };
+            }
+        }
+
+        // Main Application
+        class StockTradingBot {
+            constructor() {
+                this.tradingStrategy = new TradingStrategy();
+                this.isRunning = false;
+                this.updateInterval = null;
+                this.priceHistory = [];
+                this.currentStock = 'KSE100';
+            }
+
+            startTrading() {
+                this.isRunning = true;
+                updateStatus('Running', 'status-running');
+                console.log('PSX Trading Bot Started...');
+                
+                // Generate initial historical data
+                this.generateInitialData();
+                
+                // Simulate real-time trading
+                this.updateInterval = setInterval(() => {
+                    this.simulateMarketUpdate();
+                }, 2000); // Update every 2 seconds
+            }
+
+            stopTrading() {
+                this.isRunning = false;
+                updateStatus('Stopped', 'status-stopped');
+                if (this.updateInterval) {
+                    clearInterval(this.updateInterval);
+                }
+                console.log('PSX Trading Bot Stopped.');
+            }
+
+            setCurrentStock(stock) {
+                this.currentStock = stock;
+                this.tradingStrategy.setCurrentStock(stock);
+                document.getElementById('currentStock').textContent = psxStocks[stock].name;
+                
+                // Reset data for new stock
+                this.tradingStrategy.dataProcessor.historicalData = [];
+                this.generateInitialData();
+            }
+
+            generateInitialData() {
+                const stock = psxStocks[this.currentStock];
+                let price = stock.currentPrice;
+                
+                for (let i = 0; i < 50; i++) {
+                    const change = (Math.random() - 0.5) * 4 * stock.volatility;
+                    price = price * (1 + change / 100);
+                    
+                    this.tradingStrategy.dataProcessor.addDataPoint({
+                        open: price * (0.99 + Math.random() * 0.02),
+                        high: price * (1 + Math.random() * 0.02),
+                        low: price * (0.98 + Math.random() * 0.02),
+                        close: price,
+                        volume: stock.baseVolume * (0.5 + Math.random()),
+                        timestamp: new Date(Date.now() - (50 - i) * 24 * 60 * 60 * 1000).toISOString()
+                    });
+                }
+            }
+
+            simulateMarketUpdate() {
+                // Generate simulated market data
+                const mockMarketData = this.generateMockMarketData();
+                
+                // Process the data
+                const prediction = this.tradingStrategy.processMarketData(mockMarketData);
+                
+                if (prediction) {
+                    // Make trading decision
+                    const decision = this.tradingStrategy.makeTradingDecision(mockMarketData.close);
+                    
+                    // Update UI
+                    this.updateUI(mockMarketData, prediction, decision);
+                }
+            }
+
+            generateMockMarketData() {
+                const stock = psxStocks[this.currentStock];
+                const lastClose = this.tradingStrategy.dataProcessor.historicalData.length > 0 ?
+                    this.tradingStrategy.dataProcessor.historicalData[
+                        this.tradingStrategy.dataProcessor.historicalData.length - 1
+                    ].close : stock.currentPrice;
+
+                // Simulate price movement with some randomness
+                const changePercent = (Math.random() - 0.5) * 4 * stock.volatility;
+                const newClose = lastClose * (1 + changePercent / 100);
+                
+                const volatility = newClose * 0.02 * stock.volatility;
+                const high = newClose + Math.random() * volatility;
+                const low = newClose - Math.random() * volatility;
+                const open = low + Math.random() * (high - low);
+
+                return {
+                    open: open,
+                    high: high,
+                    low: low,
+                    close: newClose,
+                    volume: stock.baseVolume * (0.5 + Math.random()),
+                    timestamp: new Date().toISOString()
+                };
+            }
+
+            updateUI(marketData, prediction, decision) {
+                // Update current price
+                const priceElement = document.getElementById('currentPrice');
+                priceElement.textContent = `₹${marketData.close.toFixed(2)}`;
+                
+                // Update price change
+                const changePercent = ((marketData.close - this.tradingStrategy.dataProcessor.historicalData[
+                    this.tradingStrategy.dataProcessor.historicalData.length - 2
+                ].close) / this.tradingStrategy.dataProcessor.historicalData[
+                    this.tradingStrategy.dataProcessor.historicalData.length - 2
+                ].close) * 100;
+                
+                const changeElement = document.getElementById('priceChange');
+                changeElement.textContent = `${changePercent >= 0 ? '+' : ''}${changePercent.toFixed(2)}%`;
+                changeElement.className = `stat-value price-change ${changePercent >= 0 ? 'price-up' : 'price-down'}`;
+                
+                // Update technical indicators
+                if (prediction.features) {
+                    document.getElementById('rsiValue').textContent = prediction.features.rsi.toFixed(1);
+                    document.getElementById('macdValue').textContent = prediction.features.macd.toFixed(2);
+                    document.getElementById('smaValue').textContent = prediction.features.smaRatio.toFixed(2);
+                    
+                    // Format volume
+                    const volume = marketData.volume;
+                    let volumeText;
+                    if (volume >= 1000000) {
+                        volumeText = (volume / 1000000).toFixed(1) + 'M';
+                    } else if (volume >= 1000) {
+                        volumeText = (volume / 1000).toFixed(1) + 'K';
+                    } else {
+                        volumeText = volume.toFixed(0);
+                    }
+                    document.getElementById('volumeValue').textContent = volumeText;
+                }
+                
+                // Update prediction bars
+                const [buyConfidence, sellConfidence, holdConfidence] = prediction.prediction;
+                document.getElementById('buyPrediction').style.width = `${buyConfidence * 100}%`;
+                document.getElementById('sellPrediction').style.width = `${sellConfidence * 100}%`;
+                document.getElementById('holdPrediction').style.width = `${holdConfidence * 100}%`;
+                
+                document.getElementById('buyPercent').textContent = `${(buyConfidence * 100).toFixed(1)}%`;
+                document.getElementById('sellPercent').textContent = `${(sellConfidence * 100).toFixed(1)}%`;
+                document.getElementById('holdPercent').textContent = `${(holdConfidence * 100).toFixed(1)}%`;
+                
+                // Update portfolio
+                const metrics = this.tradingStrategy.getPerformanceMetrics();
+                document.getElementById('totalValue').textContent = `₹${metrics.totalValue.toFixed(2)}`;
+                document.getElementById('cashValue').textContent = `₹${metrics.cash.toFixed(2)}`;
+                document.getElementById('sharesValue').textContent = metrics.shares;
+                
+                const returnElement = document.getElementById('returnValue');
+                returnElement.textContent = `${metrics.return.toFixed(2)}%`;
+                returnElement.className = `stat-value ${metrics.return >= 0 ? 'positive' : 'negative'}`;
+                
+                document.getElementById('winRateValue').textContent = `${metrics.winRate.toFixed(1)}%`;
+                document.getElementById('tradesValue').textContent = metrics.totalTrades;
+                
+                // Update last trade info
+                if (decision.action !== 'HOLD') {
+                    document.getElementById('lastAction').textContent = decision.action;
+                    document.getElementById('lastAction').className = `stat-value ${decision.action.toLowerCase()}`;
+                    document.getElementById('lastPrice').textContent = `₹${decision.price.toFixed(2)}`;
+                    document.getElementById('lastShares').textContent = decision.shares;
+                    document.getElementById('lastValue').textContent = `₹${(decision.cost || decision.revenue).toFixed(2)}`;
+                }
+                
+                // Add to activity log
+                this.addToActivityLog(marketData, decision);
+            }
+
+            addToActivityLog(marketData, decision) {
+                const logElement = document.getElementById('activityLog');
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                
+                const time = new Date().toLocaleTimeString();
+                let actionHtml = '';
+                
+                if (decision.action === 'BUY') {
+                    actionHtml = `<span class="log-action buy">BUY</span> ${decision.shares} shares of ${this.currentStock} at ₹${decision.price.toFixed(2)}`;
+                } else if (decision.action === 'SELL') {
+                    actionHtml = `<span class="log-action sell">SELL</span> ${decision.shares} shares of ${this.currentStock} at ₹${decision.price.toFixed(2)}`;
+                } else {
+                    actionHtml = `<span class="log-action hold">HOLD</span> ${this.currentStock} at ₹${marketData.close.toFixed(2)}`;
+                }
+                
+                logEntry.innerHTML = `
+                    <span class="log-time">${time}</span>
+                    ${actionHtml}
+                `;
+                
+                logElement.appendChild(logEntry);
+                logElement.scrollTop = logElement.scrollHeight;
+                
+                // Keep only last 20 entries
+                if (logElement.children.length > 20) {
+                    logElement.removeChild(logElement.firstChild);
+                }
+            }
+
+            showPerformanceMetrics() {
+                const metrics = this.tradingStrategy.getPerformanceMetrics();
+                alert(
+                    `Performance Metrics:\n\n` +
+                    `Total Portfolio Value: ₹${metrics.totalValue.toFixed(2)}\n` +
+                    `Cash: ₹${metrics.cash.toFixed(2)}\n` +
+                    `Shares: ${metrics.shares}\n` +
+                    `Total Return: ${metrics.return.toFixed(2)}%\n` +
+                    `Total Trades: ${metrics.totalTrades}\n` +
+                    `Win Rate: ${metrics.winRate.toFixed(1)}%\n` +
+                    `Current Stock: ${psxStocks[this.currentStock].name}`
+                );
+            }
+
+            addFunds() {
+                this.tradingStrategy.addFunds(5000);
+                this.addToActivityLog(null, {
+                    action: 'FUNDS ADDED',
+                    timestamp: new Date().toISOString(),
+                    stock: 'SYSTEM'
+                });
+                
+                // Update UI
+                const metrics = this.tradingStrategy.getPerformanceMetrics();
+                document.getElementById('totalValue').textContent = `₹${metrics.totalValue.toFixed(2)}`;
+                document.getElementById('cashValue').textContent = `₹${metrics.cash.toFixed(2)}`;
+            }
+        }
+
+        // UI Helper Functions
+        function updateStatus(text, statusClass) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            statusIndicator.className = `status-indicator ${statusClass}`;
+            statusText.textContent = text;
+        }
+
+        // Initialize the application
+        const tradingBot = new StockTradingBot();
+
+        // Set up event listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            tradingBot.startTrading();
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            tradingBot.stopTrading();
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        });
+
+        document.getElementById('metricsBtn').addEventListener('click', () => {
+            tradingBot.showPerformanceMetrics();
+        });
+
+        document.getElementById('addFundsBtn').addEventListener('click', () => {
+            tradingBot.addFunds();
+        });
+
+        // Stock selection
+        document.querySelectorAll('.stock-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.stock-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                tradingBot.setCurrentStock(btn.dataset.stock);
+            });
+        });
+
+        // Initialize UI
+        updateStatus('Stopped', 'status-stopped');
+    </script>
+</body>
+</html>
